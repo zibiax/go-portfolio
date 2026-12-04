@@ -758,6 +758,18 @@ main > .blog-list-date {
     margin: 0;
 }
 
+.site-footer a {
+    color: var(--text-dim);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border-strong);
+    transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.site-footer a:hover {
+    color: var(--text-bright);
+    border-color: var(--text-dim);
+}
+
 /* ============================================================
    Responsive
    ============================================================ */
