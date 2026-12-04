@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -118,12 +119,26 @@ func handleLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   r.TLS != nil,
+		Secure:   isSecureRequest(r),
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(sessionDuration),
 	})
 
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+}
+
+// isSecureRequest reports whether the client reached us over HTTPS, so the
+// session cookie can be marked Secure. Behind a TLS-terminating reverse proxy
+// r.TLS is always nil, so the proxy's X-Forwarded-Proto header is checked too.
+// COOKIE_SECURE=true forces it on for proxies that don't send that header.
+// Trusting the header is safe here: a spoofed value can only make the cookie
+// stricter for the client that sent it.
+func isSecureRequest(r *http.Request) bool {
+	if r.TLS != nil || os.Getenv("COOKIE_SECURE") == "true" {
+		return true
+	}
+	proto, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
+	return strings.EqualFold(strings.TrimSpace(proto), "https")
 }
 
 func handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -136,7 +151,7 @@ func handleLogout(w http.ResponseWriter, r *http.Request) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   r.TLS != nil,
+		Secure:   isSecureRequest(r),
 		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Unix(0, 0),
 		MaxAge:   -1,

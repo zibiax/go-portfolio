@@ -131,6 +131,9 @@ func main() {
 	mux.HandleFunc("GET /{$}", handleIndex)
 	mux.HandleFunc("GET /projects", handleProjects)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "robots.txt")
+	})
 
 	mux.HandleFunc("GET /blog", handleBlogList)
 	mux.HandleFunc("GET /blog/{slug}", handleBlogPost)
