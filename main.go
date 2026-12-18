@@ -130,6 +130,7 @@ func main() {
 
 	mux.HandleFunc("GET /{$}", handleIndex)
 	mux.HandleFunc("GET /projects", handleProjects)
+	mux.HandleFunc("GET /status", handleStatus)
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, "robots.txt")
@@ -161,7 +162,7 @@ func handleIndex(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	tmpl.Execute(w, nil)
+	tmpl.Execute(w, map[string]any{"Services": services})
 }
 
 func handleNotFound(w http.ResponseWriter, r *http.Request) {

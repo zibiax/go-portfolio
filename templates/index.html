@@ -3,39 +3,80 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Martin Evenbom · Portfolio</title>
-    <meta name="description" content="Portfolio of Martin Evenbom, computer engineering student — projects, code and writing.">
+    <title>Martin Evenbom</title>
+    <meta name="description" content="Martin Evenbom studies computer engineering and self-hosts what he builds on a Raspberry Pi: Hinna, Archreg and more, live on evenbom.se.">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/static/img/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/img/favicon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/static/img/favicon-512x512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preload" href="/static/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/home.css">
     <link rel="stylesheet" href="/static/js/bundle.css">
 </head>
-<body>
-    <header class="site-header">
-        <p class="site-kicker">Hi, I'm Martin Evenbom</p>
-        <h1 class="gradient-text">Computer Engineering Student</h1>
-        <nav class="site-nav">
-            <a href="/blog">Blog</a>
-            <a href="https://github.com/zibiax" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a href="mailto:martin@evenbom.se">Email me</a>
-        </nav>
-    </header>
-    <main>
-        <section class="projects-section">
-            <h2 class="section-heading">Some of my projects on GitHub</h2>
-            <div id="projects" class="project-grid" aria-busy="true" aria-live="polite"></div>
-            <p id="projects-status" class="projects-status">Loading projects…</p>
-            <div class="projects-actions">
-                <button id="load-more" type="button" class="btn btn-secondary" hidden>Load more projects</button>
+<body class="home">
+    <div class="screen">
+        <header class="panel intro">
+            <div class="panel-bar">
+                <span class="panel-title">evenbom.se</span>
+                <nav class="intro-nav" aria-label="Elsewhere">
+                    <a href="/blog">blog</a>
+                    <a href="https://github.com/zibiax" rel="noopener noreferrer">github</a>
+                    <a href="mailto:martin@evenbom.se">email</a>
+                </nav>
             </div>
-        </section>
-    </main>
-    <footer class="site-footer">
-        <p>© <span id="year">2026</span> Martin Evenbom · <a href="mailto:martin@evenbom.se">martin@evenbom.se</a></p>
+            <h1><span class="prompt" aria-hidden="true">~ $</span> Martin Evenbom</h1>
+            <p class="lede">I study computer engineering and build software, mostly in Go. I host what I build myself, on a Raspberry Pi&nbsp;5 at home. This is what's running on it right now.</p>
+        </header>
+
+        <main>
+            <section class="panel hosts" aria-labelledby="hosts-heading">
+                <div class="panel-bar">
+                    <h2 id="hosts-heading" class="panel-title">services</h2>
+                    <span class="panel-aside" id="checked-at"></span>
+                </div>
+                <ul class="host-list" id="host-list">
+                    {{range .Services}}
+                    <li class="host" data-host="{{.Host}}" data-repo="{{.Repo}}">
+                        <a class="host-name" href="{{.URL}}"><span class="host-sub">{{if .Subdomain}}{{.Subdomain}}.{{end}}</span><span class="host-root">evenbom.se</span></a>
+                        <p class="host-status" data-state="pending"><span class="pad" aria-hidden="true"></span><span class="host-status-text">checking</span></p>
+                        <div class="host-body">
+                            <h3 class="host-title">{{.Name}}</h3>
+                            <p class="host-summary">{{.Summary}}</p>
+                            <p class="host-stack">{{.Stack}}</p>
+                        </div>
+                    </li>
+                    {{end}}
+                </ul>
+            </section>
+
+            <section class="panel machine" id="machine" aria-labelledby="machine-heading" hidden>
+                <div class="panel-bar">
+                    <h2 id="machine-heading" class="panel-title">raspberry pi 5</h2>
+                </div>
+                <dl class="readings" id="readings"></dl>
+            </section>
+
+            <section class="panel projects" aria-labelledby="projects-heading">
+                <div class="panel-bar">
+                    <h2 id="projects-heading" class="panel-title">projects</h2>
+                    <span class="panel-aside">public repositories, last pushed first</span>
+                </div>
+                <div class="repo-head" aria-hidden="true">
+                    <span>name</span><span>about</span><span>lang</span><span>pushed</span>
+                </div>
+                <ul id="projects" class="repo-list" aria-busy="true" aria-live="polite"></ul>
+                <p id="projects-status" class="projects-status">loading projects</p>
+                <button id="load-more" type="button" class="load-more" hidden>show more projects</button>
+            </section>
+        </main>
+    </div>
+
+    <footer class="statusbar">
+        <a href="mailto:martin@evenbom.se">martin@evenbom.se</a>
+        <span>© <span id="year">2026</span> Martin Evenbom</span>
     </footer>
     <script>
         document.getElementById('year').textContent = new Date().getFullYear();

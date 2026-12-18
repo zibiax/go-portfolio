@@ -1,0 +1,499 @@
+/* Front page: a terminal UI in the browser. Rounded panels with the title
+   set into the top border, like the charmbracelet TUI behind ssh evenbom.se. */
+
+@font-face {
+    font-family: "Martian Mono";
+    src: url("/static/fonts/martian-mono-latin.woff2") format("woff2");
+    font-weight: 100 800;
+    font-stretch: 75% 112.5%;
+    font-display: swap;
+}
+
+/* A terminal theme of its own: green-tinted, with ANSI-style colors that
+   each mean one thing (green = up, red = down, amber = live/focus, blue = link). */
+:root {
+    --bg: #edf1ec;
+    --bg-raised: #e4eae4;
+    --fg: #16221c;
+    --dim: #56665e;
+    --line: #b9c6bd;
+    --green: #1d6a4c;
+    --amber: #8a5a0b;
+    --red: #a63e2e;
+    --blue: #245b8f;
+    --on-chip: #edf1ec;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #0f1915;
+        --bg-raised: #14211b;
+        --fg: #d5ded8;
+        --dim: #84978d;
+        --line: #2d3e36;
+        --green: #84c9a9;
+        --amber: #e2ab4f;
+        --red: #e78575;
+        --blue: #8bb8e6;
+        --on-chip: #0f1915;
+    }
+}
+
+:root[data-theme="dark"] {
+    --bg: #0f1915;
+    --bg-raised: #14211b;
+    --fg: #d5ded8;
+    --dim: #84978d;
+    --line: #2d3e36;
+    --green: #84c9a9;
+    --amber: #e2ab4f;
+    --red: #e78575;
+    --blue: #8bb8e6;
+    --on-chip: #0f1915;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Martian Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    font-stretch: 87.5%;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: var(--amber);
+    color: var(--on-chip);
+}
+
+a {
+    color: var(--blue);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+}
+
+a:hover {
+    color: var(--fg);
+}
+
+:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+}
+
+h1, h2, h3, p, ul, dl, dd {
+    margin: 0;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+body.home {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.screen {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 2.5rem 1rem 0;
+}
+
+/* ------------------------------------------------------------------
+   Panels
+   ------------------------------------------------------------------ */
+
+.panel {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.9rem 1.5rem 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.panel-bar {
+    position: absolute;
+    top: 0;
+    left: 1rem;
+    right: 1rem;
+    transform: translateY(-50%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    line-height: 1.5;
+}
+
+.panel-title {
+    font-size: inherit;
+    font-weight: 700;
+    font-stretch: 100%;
+    background: var(--green);
+    color: var(--on-chip);
+    padding: 0 1ch;
+    border-radius: 3px;
+}
+
+.panel-aside {
+    background: var(--bg);
+    color: var(--dim);
+    padding: 0 1ch;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------
+   Intro
+   ------------------------------------------------------------------ */
+
+.intro-nav {
+    display: flex;
+    background: var(--bg);
+    padding: 0 0.5ch;
+}
+
+.intro-nav a {
+    padding: 0 1ch;
+}
+
+.intro h1 {
+    font-size: clamp(1.5rem, 4.2vw, 2.6rem);
+    font-weight: 800;
+    font-stretch: 75%;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin-top: 0.4rem;
+}
+
+.prompt {
+    color: var(--green);
+    font-weight: 400;
+}
+
+.lede {
+    max-width: 62ch;
+    margin-top: 0.9rem;
+    color: var(--dim);
+}
+
+/* ------------------------------------------------------------------
+   Services: every "evenbom.se" lines up in one column, subdomains
+   right-aligned in front of it, so the list reads as a DNS tree.
+   ------------------------------------------------------------------ */
+
+.host-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 2rem;
+    padding-top: 0.5rem;
+}
+
+.host {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    row-gap: 0.6rem;
+    align-items: baseline;
+}
+
+.host-name {
+    grid-column: 1 / 3;
+    display: grid;
+    grid-template-columns: subgrid;
+    color: var(--fg);
+    text-decoration: none;
+    font-size: clamp(1.15rem, 3vw, 1.9rem);
+    line-height: 1.2;
+}
+
+.host-sub {
+    text-align: right;
+    font-weight: 800;
+    font-stretch: 75%;
+}
+
+.host-root {
+    font-weight: 300;
+    font-stretch: 112.5%;
+    color: var(--dim);
+}
+
+.host-name:hover .host-sub,
+.host-name:focus-visible .host-sub {
+    color: var(--amber);
+}
+
+.host-name:hover .host-root {
+    color: var(--fg);
+}
+
+.host-status {
+    grid-column: 3;
+    padding-left: 2ch;
+    color: var(--dim);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pad {
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-right: 1ch;
+    background: var(--line);
+    vertical-align: -0.02em;
+}
+
+.host-status[data-state="up"] .pad {
+    background: var(--green);
+}
+
+.host-status[data-state="up"] .state-word {
+    color: var(--green);
+    font-weight: 700;
+}
+
+.host-status[data-state="down"] .pad {
+    background: var(--red);
+}
+
+.host-status[data-state="down"] .state-word {
+    color: var(--red);
+    font-weight: 700;
+}
+
+.host-body {
+    grid-column: 2 / -1;
+    max-width: 64ch;
+}
+
+.host-title {
+    font-size: inherit;
+    font-weight: 700;
+}
+
+.host-summary {
+    color: var(--fg);
+}
+
+.host-stack {
+    color: var(--dim);
+}
+
+.host-stack::before {
+    content: "# ";
+    color: var(--green);
+}
+
+/* The one moment of motion: each pad lights up as the first check lands. */
+@media (prefers-reduced-motion: no-preference) {
+    .host-status.just-checked .pad {
+        animation: pad-on 0.6s steps(3, end) both;
+        animation-delay: calc(var(--i, 0) * 120ms);
+    }
+}
+
+@keyframes pad-on {
+    from { background: var(--line); }
+}
+
+/* ------------------------------------------------------------------
+   Machine readings
+   ------------------------------------------------------------------ */
+
+.readings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 0.4rem 4ch;
+    padding-top: 0.25rem;
+}
+
+.reading {
+    display: grid;
+    grid-template-columns: 13ch 1fr;
+    font-variant-numeric: tabular-nums;
+}
+
+.reading dt {
+    color: var(--dim);
+}
+
+.reading dd {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.meter {
+    white-space: pre;
+    color: var(--dim);
+    font-weight: 400;
+    margin-right: 1ch;
+}
+
+.meter-fill {
+    color: var(--green);
+}
+
+.meter-fill.is-warm {
+    color: var(--amber);
+}
+
+.meter-fill.is-hot {
+    color: var(--red);
+}
+
+/* ------------------------------------------------------------------
+   Projects
+   ------------------------------------------------------------------ */
+
+/* Shared with the rows in RepoRow.svelte so the header lines up. */
+.projects {
+    --repo-cols: 22ch minmax(0, 1fr) 11ch 10ch;
+}
+
+.repo-head {
+    display: grid;
+    grid-template-columns: var(--repo-cols);
+    column-gap: 2ch;
+}
+
+.repo-head {
+    color: var(--dim);
+    padding: 0.25rem 0 0.5rem;
+    border-bottom: 1px dashed var(--line);
+}
+
+.repo-head span:nth-child(4) {
+    text-align: right;
+}
+
+.repo-list {
+    list-style: none;
+    padding: 0;
+}
+
+.projects-status {
+    padding: 1rem 0 0;
+    color: var(--dim);
+}
+
+.projects-status--error {
+    color: var(--red);
+}
+
+.load-more {
+    margin-top: 1.25rem;
+    font: inherit;
+    color: var(--fg);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.4rem 1.5ch;
+    cursor: pointer;
+}
+
+.load-more::before {
+    content: "[+] ";
+    color: var(--green);
+}
+
+.load-more:hover {
+    border-color: var(--dim);
+}
+
+.load-more:disabled {
+    cursor: progress;
+    color: var(--dim);
+}
+
+/* ------------------------------------------------------------------
+   Status bar footer, like tmux's
+   ------------------------------------------------------------------ */
+
+.statusbar {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 2ch;
+    padding: 0.35rem max(2ch, calc((100vw - 72rem) / 2 + 1rem));
+    background: var(--bg-raised);
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font-size: 0.8rem;
+}
+
+/* ------------------------------------------------------------------
+   Small screens
+   ------------------------------------------------------------------ */
+
+@media (max-width: 760px) {
+    .screen {
+        padding-top: 1.75rem;
+    }
+
+    .panel {
+        padding: 1.75rem 1rem 1.25rem;
+    }
+
+    .panel-bar {
+        left: 0.6rem;
+        right: 0.6rem;
+    }
+
+    .panel-aside {
+        display: none;
+    }
+
+    .host-list {
+        grid-template-columns: max-content minmax(0, 1fr);
+        row-gap: 1.75rem;
+    }
+
+    /* The hostnames keep their shared axis; everything under them gets
+       the full width of the panel. */
+    .host-status {
+        grid-column: 1 / -1;
+        padding-left: 0;
+        white-space: normal;
+    }
+
+    .host-body {
+        grid-column: 1 / -1;
+    }
+
+    .repo-head {
+        display: none;
+    }
+
+    /* Narrow screens: the value drops under the meter instead of overflowing. */
+    .reading dd {
+        white-space: normal;
+    }
+}
