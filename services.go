@@ -55,6 +55,14 @@ var services = []Service{
 		Container: "archreg-archreg-1",
 	},
 	{
+		Subdomain: "ai-prices",
+		Name:      "Should I buy now?",
+		Summary:   "Tracks Swedish prices for RAM, SSDs, hard drives and graphics cards twice a day, and shows whether they're trending down.",
+		Stack:     "Go and SQLite, with uPlot charts",
+		Repo:      "ai-prices",
+		Container: "ai-prices",
+	},
+	{
 		Subdomain: "",
 		Name:      "This site",
 		Summary:   "My projects, a blog, and the live status on this page.",
