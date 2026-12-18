@@ -1,0 +1,675 @@
+/* Shared look for every page: a terminal UI in the browser. Rounded panels
+   with the title set into the top border, like the charmbracelet TUI behind
+   ssh evenbom.se. Front-page-only parts live in home.css. */
+
+@font-face {
+    font-family: "Martian Mono";
+    src: url("/static/fonts/martian-mono-latin.woff2") format("woff2");
+    font-weight: 100 800;
+    font-stretch: 75% 112.5%;
+    font-display: swap;
+}
+
+/* A terminal theme of its own: green-tinted, with ANSI-style colors that
+   each mean one thing (green = up, red = down, amber = live/focus, blue = link). */
+:root {
+    --bg: #edf1ec;
+    --bg-raised: #e4eae4;
+    --fg: #16221c;
+    --dim: #56665e;
+    --line: #b9c6bd;
+    --green: #1d6a4c;
+    --amber: #8a5a0b;
+    --red: #a63e2e;
+    --blue: #245b8f;
+    --on-chip: #edf1ec;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #0f1915;
+        --bg-raised: #14211b;
+        --fg: #d5ded8;
+        --dim: #84978d;
+        --line: #2d3e36;
+        --green: #84c9a9;
+        --amber: #e2ab4f;
+        --red: #e78575;
+        --blue: #8bb8e6;
+        --on-chip: #0f1915;
+    }
+}
+
+:root[data-theme="dark"] {
+    --bg: #0f1915;
+    --bg-raised: #14211b;
+    --fg: #d5ded8;
+    --dim: #84978d;
+    --line: #2d3e36;
+    --green: #84c9a9;
+    --amber: #e2ab4f;
+    --red: #e78575;
+    --blue: #8bb8e6;
+    --on-chip: #0f1915;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Martian Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    font-stretch: 87.5%;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: var(--amber);
+    color: var(--on-chip);
+}
+
+a {
+    color: var(--blue);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+}
+
+a:hover {
+    color: var(--fg);
+}
+
+:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+}
+
+h1, h2, h3, p, ul, dl, dd {
+    margin: 0;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.screen {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 2.5rem 1rem 0;
+}
+
+/* ------------------------------------------------------------------
+   Panels
+   ------------------------------------------------------------------ */
+
+.panel {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.9rem 1.5rem 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.panel-bar {
+    position: absolute;
+    top: 0;
+    left: 1rem;
+    right: 1rem;
+    transform: translateY(-50%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    line-height: 1.5;
+}
+
+.panel-title {
+    font-size: inherit;
+    font-weight: 700;
+    font-stretch: 100%;
+    background: var(--green);
+    color: var(--on-chip);
+    padding: 0 1ch;
+    border-radius: 3px;
+}
+
+.panel-aside {
+    background: var(--bg);
+    color: var(--dim);
+    padding: 0 1ch;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------
+   Intro
+   ------------------------------------------------------------------ */
+
+.intro-nav {
+    display: flex;
+    background: var(--bg);
+    padding: 0 0.5ch;
+}
+
+.intro-nav a {
+    padding: 0 1ch;
+}
+
+.intro h1 {
+    font-size: clamp(1.5rem, 4.2vw, 2.6rem);
+    font-weight: 800;
+    font-stretch: 75%;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin-top: 0.4rem;
+}
+
+.prompt {
+    color: var(--green);
+    font-weight: 400;
+}
+
+.lede {
+    max-width: 62ch;
+    margin-top: 0.9rem;
+    color: var(--dim);
+}
+
+/* ------------------------------------------------------------------
+   Status bar footer, like tmux's
+   ------------------------------------------------------------------ */
+
+.statusbar {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 2ch;
+    padding: 0.35rem max(2ch, calc((100vw - 72rem) / 2 + 1rem));
+    background: var(--bg-raised);
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font-size: 0.8rem;
+}
+/* ------------------------------------------------------------------
+   Header variants
+   ------------------------------------------------------------------ */
+
+a.panel-title {
+    text-decoration: none;
+}
+
+a.panel-title:hover {
+    background: var(--amber);
+    color: var(--on-chip);
+}
+
+.intro-nav form {
+    display: inline;
+}
+
+/* Inner pages: a smaller title under the same header bar. */
+.intro--page h1 {
+    font-size: clamp(1.35rem, 3.4vw, 2.1rem);
+}
+
+.page-meta {
+    margin-top: 0.6rem;
+    color: var(--dim);
+}
+
+.page-meta::before {
+    content: "# ";
+    color: var(--green);
+}
+
+/* ------------------------------------------------------------------
+   Buttons
+   ------------------------------------------------------------------ */
+
+.btn {
+    display: inline-block;
+    font: inherit;
+    line-height: 1.5;
+    color: var(--fg);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.4rem 1.5ch;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn:hover {
+    color: var(--fg);
+    border-color: var(--dim);
+}
+
+.btn:disabled {
+    cursor: progress;
+    color: var(--dim);
+}
+
+.btn-primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--on-chip);
+    font-weight: 700;
+}
+
+.btn-primary:hover {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: var(--on-chip);
+}
+
+.btn-more::before {
+    content: "[+] ";
+    color: var(--green);
+}
+
+/* A form button that looks like a link (log out, delete). */
+.link-button {
+    font: inherit;
+    color: var(--blue);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    color: var(--fg);
+}
+
+.link-button--danger {
+    color: var(--red);
+}
+
+/* ------------------------------------------------------------------
+   Chips and messages
+   ------------------------------------------------------------------ */
+
+.chip {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    padding: 0 0.75ch;
+    border-radius: 3px;
+    border: 1px solid var(--green);
+    background: var(--green);
+    color: var(--on-chip);
+}
+
+.chip--draft {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--dim);
+}
+
+.empty {
+    color: var(--dim);
+}
+
+.form-error,
+.error-line {
+    color: var(--red);
+}
+
+.error-line {
+    margin-top: 0.6rem;
+}
+
+.form-error::before,
+.error-line::before {
+    content: "error: ";
+    font-weight: 700;
+}
+
+/* ------------------------------------------------------------------
+   Forms
+   ------------------------------------------------------------------ */
+
+.form {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 72ch;
+}
+
+.form label {
+    color: var(--dim);
+    margin-top: 0.9rem;
+}
+
+.form label:first-of-type,
+.form .form-error + label {
+    margin-top: 0;
+}
+
+.form input[type="text"],
+.form input[type="password"],
+.form textarea {
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.5rem 1ch;
+    width: 100%;
+}
+
+.form textarea {
+    min-height: 26rem;
+    resize: vertical;
+    line-height: 1.65;
+}
+
+.form input:focus,
+.form textarea:focus {
+    outline: none;
+    border-color: var(--amber);
+}
+
+.form input:focus-visible,
+.form textarea:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 0;
+}
+
+.form .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 1ch;
+    color: var(--fg);
+}
+
+.form .checkbox input {
+    accent-color: var(--green);
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.form-error {
+    margin-bottom: 0.5rem;
+}
+
+/* Login: one small panel. */
+.panel--narrow {
+    max-width: 34rem;
+}
+
+/* ------------------------------------------------------------------
+   Tables
+   ------------------------------------------------------------------ */
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    color: var(--dim);
+    font-weight: 400;
+    text-align: left;
+    padding: 0.25rem 2ch 0.5rem 0;
+    border-bottom: 1px dashed var(--line);
+    white-space: nowrap;
+}
+
+.data-table td {
+    padding: 0.55rem 2ch 0.55rem 0;
+    border-bottom: 1px dashed var(--line);
+    vertical-align: baseline;
+}
+
+.data-table td:last-child,
+.data-table th:last-child {
+    padding-right: 0;
+}
+
+.data-table .title-cell {
+    font-weight: 700;
+}
+
+.data-table .num {
+    white-space: nowrap;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2ch;
+    white-space: nowrap;
+}
+
+.row-actions form {
+    display: inline;
+}
+
+/* ------------------------------------------------------------------
+   Blog: Markdown rendered with its Markdown marks still showing
+   ------------------------------------------------------------------ */
+
+/* Blog list: one panel per post, the date in the panel's top border. */
+.post-panel h2 {
+    font-size: clamp(1.1rem, 2.4vw, 1.4rem);
+    font-weight: 800;
+    font-stretch: 75%;
+    line-height: 1.3;
+    margin-bottom: 1rem;
+}
+
+.post-panel h2 a {
+    color: var(--fg);
+    text-decoration: none;
+}
+
+.post-panel h2 a:hover {
+    color: var(--amber);
+    text-decoration: underline;
+}
+
+.prose {
+    max-width: 72ch;
+    line-height: 1.8;
+}
+
+.prose > * + * {
+    margin-top: 1.1rem;
+}
+
+.prose :is(h1, h2, h3, h4) {
+    font-size: inherit;
+    font-weight: 800;
+    line-height: 1.4;
+    margin-top: 2rem;
+}
+
+.prose h1 {
+    font-size: 1.25rem;
+}
+
+.prose h2 {
+    font-size: 1.1rem;
+}
+
+.prose h1::before { content: "# "; color: var(--green); }
+.prose h2::before { content: "## "; color: var(--green); }
+.prose h3::before { content: "### "; color: var(--green); }
+.prose h4::before { content: "#### "; color: var(--green); }
+
+.prose > :first-child {
+    margin-top: 0;
+}
+
+.prose ul,
+.prose ol {
+    padding-left: 3ch;
+}
+
+.prose ul {
+    list-style: none;
+}
+
+.prose ul > li::before {
+    content: "-";
+    color: var(--green);
+    display: inline-block;
+    width: 2ch;
+    margin-left: -2ch;
+}
+
+.prose li + li {
+    margin-top: 0.3rem;
+}
+
+.prose ol > li::marker {
+    color: var(--green);
+}
+
+.prose blockquote {
+    margin-left: 0;
+    padding-left: 2ch;
+    border-left: 2px solid var(--green);
+    color: var(--dim);
+}
+
+.prose code {
+    font-family: inherit;
+    font-size: 0.95em;
+    font-stretch: 100%;
+}
+
+.prose :not(pre) > code {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0 0.5ch;
+}
+
+.prose pre {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.9rem 2ch;
+    overflow-x: auto;
+    line-height: 1.6;
+}
+
+.prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.prose hr {
+    border: 0;
+    border-top: 1px dashed var(--line);
+    margin: 2rem 0;
+}
+
+.prose table {
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+}
+
+.prose :is(th, td) {
+    padding: 0.35rem 2ch 0.35rem 0;
+    border-bottom: 1px dashed var(--line);
+    text-align: left;
+}
+
+.prose th {
+    color: var(--dim);
+    font-weight: 400;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+}
+
+.back-link::before {
+    content: "cd .. ";
+    color: var(--dim);
+}
+
+@media (max-width: 760px) {
+    .screen {
+        padding-top: 1.75rem;
+    }
+
+    .panel {
+        padding: 1.75rem 1rem 1.25rem;
+    }
+
+    .panel-bar {
+        left: 0.6rem;
+        right: 0.6rem;
+    }
+
+    .panel-aside {
+        display: none;
+    }
+
+    /* The evenbom.se chip already links home, and the bar has no room. */
+    .nav-home {
+        display: none;
+    }
+
+    .intro-nav a {
+        padding: 0 0.6ch;
+    }
+
+    .data-table .hide-narrow {
+        display: none;
+    }
+}
+
+.spaced {
+    margin-top: 1.25rem;
+}

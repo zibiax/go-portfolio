@@ -23,11 +23,10 @@ RUN go mod download
 COPY *.go ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /portfolio .
 
-FROM debian:bookworm-slim
-
-# Copied rather than apt-installed, so this stage has no RUN step and needs
-# no emulation when built for another architecture.
-COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+# The binary is static (CGO_ENABLED=0), so the image needs no OS: distroless
+# brings only CA certificates, timezone data and /etc/passwd. The root variant
+# keeps write access to the existing root-owned data volume.
+FROM gcr.io/distroless/static-debian12
 
 WORKDIR /app
 

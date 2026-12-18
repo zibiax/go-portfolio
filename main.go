@@ -107,6 +107,10 @@ func main() {
 		return
 	}
 
+	if err := loadTemplates(); err != nil {
+		log.Fatalf("failed to load templates: %v", err)
+	}
+
 	token := os.Getenv("GITHUB_TOKEN")
 	if token == "" {
 		log.Println("Warning: GITHUB_TOKEN is not set")
