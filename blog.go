@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/extension"
 )
 
 var slugInvalidChars = regexp.MustCompile(`[^a-z0-9]+`)
@@ -41,9 +42,13 @@ func uniqueSlug(title string) (string, error) {
 	}
 }
 
+// GitHub-flavoured Markdown: tables, strikethrough, task lists and bare
+// links. Raw HTML in posts stays escaped (goldmark's default).
+var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
+
 func renderMarkdown(source string) (template.HTML, error) {
 	var buf bytes.Buffer
-	if err := goldmark.Convert([]byte(source), &buf); err != nil {
+	if err := markdown.Convert([]byte(source), &buf); err != nil {
 		return "", err
 	}
 	return template.HTML(buf.String()), nil
@@ -73,12 +78,7 @@ func handleBlogList(w http.ResponseWriter, r *http.Request) {
 		views = append(views, postView{Post: p, ContentHTML: html})
 	}
 
-	tmpl, err := template.ParseFiles("templates/blog_list.html")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, map[string]any{"Posts": views})
+	renderTemplate(w, "blog_list.html", map[string]any{"Posts": views})
 }
 
 func handleBlogPost(w http.ResponseWriter, r *http.Request) {
@@ -86,7 +86,7 @@ func handleBlogPost(w http.ResponseWriter, r *http.Request) {
 
 	post, err := getPostBySlug(slug)
 	if errors.Is(err, sql.ErrNoRows) || (post != nil && !post.Published) {
-		http.NotFound(w, r)
+		handleNotFound(w, r)
 		return
 	}
 	if err != nil {
@@ -100,12 +100,7 @@ func handleBlogPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl, err := template.ParseFiles("templates/blog_post.html")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, map[string]any{"Post": post, "ContentHTML": html})
+	renderTemplate(w, "blog_post.html", map[string]any{"Post": post, "ContentHTML": html})
 }
 
 // Admin handlers
@@ -117,12 +112,7 @@ func handleAdminDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl, err := template.ParseFiles("templates/admin_dashboard.html")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, map[string]any{"Posts": posts})
+	renderTemplate(w, "admin_dashboard.html", map[string]any{"Posts": posts})
 }
 
 func handleAdminPostNewForm(w http.ResponseWriter, r *http.Request) {
@@ -220,10 +210,5 @@ func loadPostFromPath(r *http.Request) (*Post, error) {
 }
 
 func renderPostForm(w http.ResponseWriter, post *Post, errMsg string) {
-	tmpl, err := template.ParseFiles("templates/admin_post_form.html")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, map[string]any{"Post": post, "Error": errMsg})
+	renderTemplate(w, "admin_post_form.html", map[string]any{"Post": post, "Error": errMsg})
 }

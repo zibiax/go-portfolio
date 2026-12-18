@@ -3,28 +3,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Post.Title}} · Blog</title>
+    <title>{{.Post.Title}} · Martin Evenbom</title>
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/static/img/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/img/favicon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/static/img/favicon-512x512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preload" href="{{asset "/static/fonts/martian-mono-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{asset "/static/css/site.css"}}">
 </head>
 <body>
-    <header>
-        <h1 class="gradient-text">{{.Post.Title}}</h1>
-        <nav class="site-nav">
-            <a href="/blog">Blog</a>
-            <a href="/">Home</a>
-        </nav>
-    </header>
-    <main>
-        <p class="blog-list-date">{{.Post.CreatedAt.Format "January 2, 2006 at 15:04"}}</p>
-        <article class="blog-post">
-            {{.ContentHTML}}
-        </article>
-    </main>
+    <div class="screen">
+        <header class="panel intro intro--page">
+            <div class="panel-bar">
+                <a class="panel-title" href="/">evenbom.se/blog</a>
+                <nav class="intro-nav" aria-label="Site">
+                    <a class="nav-home" href="/">home</a>
+                    <a href="/blog">blog</a>
+                    <a href="https://github.com/zibiax" rel="noopener noreferrer">github</a>
+                    <a href="mailto:martin@evenbom.se">email</a>
+                </nav>
+            </div>
+            <h1>{{.Post.Title}}</h1>
+            <p class="page-meta">published <time datetime="{{.Post.CreatedAt.Format "2006-01-02"}}">{{.Post.CreatedAt.Format "2 January 2006"}}</time></p>
+        </header>
+
+        <main>
+            <article class="panel">
+                <div class="panel-bar">
+                    <span class="panel-title">{{.Post.Slug}}.md</span>
+                </div>
+                <div class="prose">
+                    {{.ContentHTML}}
+                </div>
+            </article>
+            <p><a class="back-link" href="/blog">all posts</a></p>
+        </main>
+    </div>
+
+    <footer class="statusbar">
+        <a href="mailto:martin@evenbom.se">martin@evenbom.se</a>
+        <span>© <span id="year">2026</span> Martin Evenbom</span>
+    </footer>
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
 </body>
 </html>

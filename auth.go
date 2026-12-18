@@ -6,7 +6,6 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
-	"html/template"
 	"net/http"
 	"os"
 	"strings"
@@ -80,12 +79,7 @@ func handleLoginPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func renderLogin(w http.ResponseWriter, errMsg string) {
-	tmpl, err := template.ParseFiles("templates/login.html")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, map[string]string{"Error": errMsg})
+	renderTemplate(w, "login.html", map[string]string{"Error": errMsg})
 }
 
 func handleLoginSubmit(w http.ResponseWriter, r *http.Request) {

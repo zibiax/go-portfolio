@@ -3,42 +3,65 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{if .Post}}Edit post{{else}}New post{{end}}</title>
+    <title>{{if .Post}}Edit post{{else}}New post{{end}} · Admin</title>
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/static/img/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/img/favicon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/static/img/favicon-512x512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preload" href="{{asset "/static/fonts/martian-mono-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{asset "/static/css/site.css"}}">
 </head>
 <body>
-    <header>
-        <h1>{{if .Post}}Edit post{{else}}New post{{end}}</h1>
-        <nav class="site-nav">
-            <a href="/admin">Back to posts</a>
-        </nav>
-    </header>
-    <main>
-        <form class="post-form" method="POST" action="{{if .Post}}/admin/posts/{{.Post.ID}}/edit{{else}}/admin/posts/new{{end}}">
-            {{if .Error}}<p class="form-error">{{.Error}}</p>{{end}}
-
-            <label for="title">Title</label>
-            <input type="text" id="title" name="title" value="{{if .Post}}{{.Post.Title}}{{end}}" required autofocus>
-
-            <label for="content">Content (Markdown)</label>
-            <textarea id="content" name="content" rows="20" required>{{if .Post}}{{.Post.ContentMarkdown}}{{end}}</textarea>
-
-            <label class="checkbox-label">
-                <input type="checkbox" name="published" {{if and .Post .Post.Published}}checked{{end}}>
-                Published
-            </label>
-
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Save</button>
-                <a href="/admin" class="btn btn-secondary">Cancel</a>
+    <div class="screen">
+        <header class="panel intro intro--page">
+            <div class="panel-bar">
+                <a class="panel-title" href="/admin">evenbom.se/admin</a>
+                <nav class="intro-nav" aria-label="Admin">
+                    <a href="/blog">view blog</a>
+                    <form action="/logout" method="POST">
+                        <button type="submit" class="link-button">log out</button>
+                    </form>
+                </nav>
             </div>
-        </form>
-    </main>
+            <h1><span class="prompt" aria-hidden="true">~/admin $</span> {{if .Post}}Edit post{{else}}New post{{end}}</h1>
+        </header>
+
+        <main>
+            <section class="panel" aria-label="Post">
+                <div class="panel-bar">
+                    <span class="panel-title">{{if .Post}}{{.Post.Slug}}.md{{else}}new.md{{end}}</span>
+                    <span class="panel-aside">written in Markdown</span>
+                </div>
+                <form class="form" method="POST" action="{{if .Post}}/admin/posts/{{.Post.ID}}/edit{{else}}/admin/posts/new{{end}}">
+                    {{if .Error}}<p class="form-error" role="alert">{{.Error}}</p>{{end}}
+
+                    <label for="title">title</label>
+                    <input type="text" id="title" name="title" value="{{if .Post}}{{.Post.Title}}{{end}}" required autofocus>
+
+                    <label for="content">content</label>
+                    <textarea id="content" name="content" rows="20" required>{{if .Post}}{{.Post.ContentMarkdown}}{{end}}</textarea>
+
+                    <label class="checkbox">
+                        <input type="checkbox" name="published" {{if and .Post .Post.Published}}checked{{end}}>
+                        Published
+                    </label>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save post</button>
+                        <a href="/admin" class="btn">Cancel</a>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <footer class="statusbar">
+        <span>signed in as admin</span>
+        <a href="/">evenbom.se</a>
+    </footer>
 </body>
 </html>

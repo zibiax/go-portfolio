@@ -3,30 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
+    <title>Sign in · evenbom.se</title>
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/static/img/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/img/favicon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/static/img/favicon-512x512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preload" href="{{asset "/static/fonts/martian-mono-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{asset "/static/css/site.css"}}">
 </head>
 <body>
-    <header>
-        <h1>Login</h1>
-    </header>
-    <main>
-        <form class="auth-form" method="POST" action="/login">
-            {{if .Error}}<p class="form-error">{{.Error}}</p>{{end}}
-            <label for="username">Username</label>
-            <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+    <div class="screen">
+        <main>
+            <section class="panel panel--narrow" aria-labelledby="login-heading">
+                <div class="panel-bar">
+                    <h1 id="login-heading" class="panel-title">sign in</h1>
+                    <span class="panel-aside">evenbom.se/admin</span>
+                </div>
+                <form class="form" method="POST" action="/login">
+                    {{if .Error}}<p class="form-error" role="alert">{{.Error}}</p>{{end}}
+                    <label for="username">username</label>
+                    <input type="text" id="username" name="username" autocomplete="username" required autofocus>
 
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" autocomplete="current-password" required>
+                    <label for="password">password</label>
+                    <input type="password" id="password" name="password" autocomplete="current-password" required>
 
-            <button type="submit" class="btn btn-primary">Sign in</button>
-        </form>
-    </main>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Sign in</button>
+                        <a class="btn" href="/">Back to the site</a>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <footer class="statusbar">
+        <a href="mailto:martin@evenbom.se">martin@evenbom.se</a>
+        <span>© <span id="year">2026</span> Martin Evenbom</span>
+    </footer>
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
 </body>
 </html>

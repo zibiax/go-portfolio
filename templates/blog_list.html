@@ -4,39 +4,60 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blog · Martin Evenbom</title>
+    <meta name="description" content="Martin Evenbom writes about what he builds and runs.">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/static/img/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/img/favicon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/static/img/favicon-512x512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preload" href="{{asset "/static/fonts/martian-mono-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{asset "/static/css/site.css"}}">
 </head>
 <body>
-    <header>
-        <h1 class="gradient-text">Blog</h1>
-        <nav class="site-nav">
-            <a href="/">Home</a>
-        </nav>
-    </header>
-    <main>
-        {{if not .Posts}}
-        <div class="blog-empty">
-            <p>No posts yet.</p>
-        </div>
-        {{else}}
-        <div class="blog-feed">
-            {{range .Posts}}
-            <section class="blog-feed-item">
-                <h2><a href="/blog/{{.Slug}}">{{.Title}}</a></h2>
-                <p class="blog-list-date">{{.CreatedAt.Format "January 2, 2006 at 15:04"}}</p>
-                <article class="blog-post">
-                    {{.ContentHTML}}
-                </article>
+    <div class="screen">
+        <header class="panel intro intro--page">
+            <div class="panel-bar">
+                <a class="panel-title" href="/">evenbom.se/blog</a>
+                <nav class="intro-nav" aria-label="Site">
+                    <a class="nav-home" href="/">home</a>
+                    <a href="/blog">blog</a>
+                    <a href="https://github.com/zibiax" rel="noopener noreferrer">github</a>
+                    <a href="mailto:martin@evenbom.se">email</a>
+                </nav>
+            </div>
+            <h1><span class="prompt" aria-hidden="true">~/blog $</span> Blog</h1>
+            <p class="lede">Notes on what I build and run.</p>
+        </header>
+
+        <main>
+            {{if not .Posts}}
+            <section class="panel" aria-label="Posts">
+                <p class="empty">No posts yet.</p>
             </section>
+            {{else}}
+            {{range .Posts}}
+            <article class="panel post-panel">
+                <div class="panel-bar">
+                    <time class="panel-title" datetime="{{.CreatedAt.Format "2006-01-02"}}">{{.CreatedAt.Format "2 Jan 2006"}}</time>
+                </div>
+                <h2><a href="/blog/{{.Slug}}">{{.Title}}</a></h2>
+                <div class="prose">
+                    {{.ContentHTML}}
+                </div>
+            </article>
             {{end}}
-        </div>
-        {{end}}
-    </main>
+            {{end}}
+        </main>
+    </div>
+
+    <footer class="statusbar">
+        <a href="mailto:martin@evenbom.se">martin@evenbom.se</a>
+        <span>© <span id="year">2026</span> Martin Evenbom</span>
+    </footer>
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
 </body>
 </html>

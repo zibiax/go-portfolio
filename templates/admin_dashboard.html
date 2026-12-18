@@ -3,66 +3,81 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin · Posts</title>
+    <title>Posts · Admin</title>
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/static/img/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon-16x16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/img/favicon-192x192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/static/img/favicon-512x512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preload" href="{{asset "/static/fonts/martian-mono-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{asset "/static/css/site.css"}}">
 </head>
 <body>
-    <header>
-        <h1>Posts</h1>
-        <nav class="site-nav">
-            <a href="/blog">To the Blog</a>
-            <a href="/admin/posts/new">New post</a>
-            <form action="/logout" method="POST" class="inline-form">
-                <button type="submit" class="link-button">Log out</button>
-            </form>
-        </nav>
-    </header>
-    <main>
-        {{if not .Posts}}
-        <div class="admin-empty">
-            <p>No posts yet.</p>
-        </div>
-        {{else}}
-        <div class="table-wrap">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>Title</th>
-                        <th>Status</th>
-                        <th>Updated</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{range .Posts}}
-                    <tr>
-                        <td>{{.Title}}</td>
-                        <td>
-                            {{if .Published}}
-                            <span class="status-badge status-badge--published">Published</span>
-                            {{else}}
-                            <span class="status-badge status-badge--draft">Draft</span>
+    <div class="screen">
+        <header class="panel intro intro--page">
+            <div class="panel-bar">
+                <a class="panel-title" href="/admin">evenbom.se/admin</a>
+                <nav class="intro-nav" aria-label="Admin">
+                    <a href="/blog">view blog</a>
+                    <form action="/logout" method="POST">
+                        <button type="submit" class="link-button">log out</button>
+                    </form>
+                </nav>
+            </div>
+            <h1><span class="prompt" aria-hidden="true">~/admin $</span> Posts</h1>
+        </header>
+
+        <main>
+            <section class="panel" aria-labelledby="posts-heading">
+                <div class="panel-bar">
+                    <h2 id="posts-heading" class="panel-title">posts</h2>
+                </div>
+                <p><a class="btn btn-more" href="/admin/posts/new">New post</a></p>
+                {{if not .Posts}}
+                <p class="empty spaced">No posts yet. Write the first one with New post.</p>
+                {{else}}
+                <div class="table-wrap spaced">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>title</th>
+                                <th>status</th>
+                                <th class="hide-narrow">updated</th>
+                                <th><span class="visually-hidden">actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .Posts}}
+                            <tr>
+                                <td class="title-cell">{{.Title}}</td>
+                                <td>
+                                    {{if .Published}}<span class="chip">published</span>{{else}}<span class="chip chip--draft">draft</span>{{end}}
+                                </td>
+                                <td class="num hide-narrow">{{.UpdatedAt.Format "2006-01-02 15:04"}}</td>
+                                <td>
+                                    <div class="row-actions">
+                                        <a href="/admin/posts/{{.ID}}/edit">edit</a>
+                                        <form action="/admin/posts/{{.ID}}/delete" method="POST" onsubmit="return confirm('Delete this post? This can\'t be undone.');">
+                                            <button type="submit" class="link-button link-button--danger">delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
                             {{end}}
-                        </td>
-                        <td>{{.UpdatedAt.Format "2006-01-02 15:04"}}</td>
-                        <td class="admin-actions">
-                            <a href="/admin/posts/{{.ID}}/edit">Edit</a>
-                            <form action="/admin/posts/{{.ID}}/delete" method="POST" class="inline-form" onsubmit="return confirm('Delete this post?');">
-                                <button type="submit" class="link-button link-button-danger">Delete</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {{end}}
-                </tbody>
-            </table>
-        </div>
-        {{end}}
-    </main>
+                        </tbody>
+                    </table>
+                </div>
+                {{end}}
+            </section>
+        </main>
+    </div>
+
+    <footer class="statusbar">
+        <span>signed in as admin</span>
+        <a href="/">evenbom.se</a>
+    </footer>
 </body>
 </html>

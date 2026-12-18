@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
 	"os"
@@ -157,22 +156,12 @@ func main() {
 }
 
 func handleIndex(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("templates/index.html")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	tmpl.Execute(w, map[string]any{"Services": services})
+	renderTemplate(w, "index.html", map[string]any{"Services": services})
 }
 
 func handleNotFound(w http.ResponseWriter, r *http.Request) {
-	tmpl, err := template.ParseFiles("templates/404.html")
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
 	w.WriteHeader(http.StatusNotFound)
-	tmpl.Execute(w, nil)
+	renderTemplate(w, "404.html", map[string]any{"Path": r.URL.Path})
 }
 
 func handleProjects(w http.ResponseWriter, r *http.Request) {
