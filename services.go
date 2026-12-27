@@ -218,33 +218,52 @@ func queryPrometheus(ctx context.Context, base string) (map[string]time.Time, ma
 		}
 	}
 
-	machines := map[string]*MachineStatus{}
-	get := func(instance string) *MachineStatus {
-		if machines[instance] == nil {
-			machines[instance] = &MachineStatus{}
-		}
-		return machines[instance]
-	}
-	each := func(query string, set func(m *MachineStatus, v float64)) {
-		for _, v := range promQuery(ctx, base, query) {
-			if instance := v.labels["instance"]; instance != "" {
-				set(get(instance), v.value)
-			}
-		}
+	// One query per reading, each setting its field on the machine named by
+	// the sample's "instance" label.
+	readings := []struct {
+		query string
+		set   func(m *MachineStatus, v float64)
+	}{
+		{`up{job=~"node|k3s-node"}`, func(m *MachineStatus, v float64) { m.Up = v == 1 }},
+		{`time() - node_boot_time_seconds`, func(m *MachineStatus, v float64) { m.UptimeSeconds = &v }},
+		{`100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))`,
+			func(m *MachineStatus, v float64) { m.CPUPercent = &v }},
+		{`100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)`,
+			func(m *MachineStatus, v float64) { m.MemPercent = &v }},
+		{`max by (instance) (node_thermal_zone_temp{type="cpu-thermal"})`,
+			func(m *MachineStatus, v float64) { m.TempC = &v }},
+		{`count by (instance) (container_last_seen{job="cadvisor",name!=""})`,
+			func(m *MachineStatus, v float64) { n := int(v); m.Containers = &n }},
+		{`sum by (instance) (kube_pod_status_phase{phase="Running"})`,
+			func(m *MachineStatus, v float64) { n := int(v); m.Pods = &n }},
 	}
 
-	each(`up{job=~"node|k3s-node"}`, func(m *MachineStatus, v float64) { m.Up = v == 1 })
-	each(`time() - node_boot_time_seconds`, func(m *MachineStatus, v float64) { m.UptimeSeconds = &v })
-	each(`100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))`,
-		func(m *MachineStatus, v float64) { m.CPUPercent = &v })
-	each(`100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)`,
-		func(m *MachineStatus, v float64) { m.MemPercent = &v })
-	each(`max by (instance) (node_thermal_zone_temp{type="cpu-thermal"})`,
-		func(m *MachineStatus, v float64) { m.TempC = &v })
-	each(`count by (instance) (container_last_seen{job="cadvisor",name!=""})`,
-		func(m *MachineStatus, v float64) { n := int(v); m.Containers = &n })
-	each(`sum by (instance) (kube_pod_status_phase{phase="Running"})`,
-		func(m *MachineStatus, v float64) { n := int(v); m.Pods = &n })
+	// The queries are independent, so they run at the same time: a slow one
+	// then can't use up the deadline for the rest.
+	results := make([][]promSample, len(readings))
+	var wg sync.WaitGroup
+	for i, r := range readings {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results[i] = promQuery(ctx, base, r.query)
+		}()
+	}
+	wg.Wait()
+
+	machines := map[string]*MachineStatus{}
+	for i, r := range readings {
+		for _, v := range results[i] {
+			instance := v.labels["instance"]
+			if instance == "" {
+				continue
+			}
+			if machines[instance] == nil {
+				machines[instance] = &MachineStatus{}
+			}
+			r.set(machines[instance], v.value)
+		}
+	}
 
 	if len(machines) == 0 {
 		machines = nil

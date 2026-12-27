@@ -160,7 +160,7 @@ func main() {
 }
 
 func handleIndex(w http.ResponseWriter, r *http.Request) {
-	renderTemplate(w, "index.html", map[string]any{"Services": services, "Homelab": homelabRows()})
+	renderTemplate(w, "index.html", map[string]any{"Services": services, "Homelab": homelabRows})
 }
 
 func handleNotFound(w http.ResponseWriter, r *http.Request) {

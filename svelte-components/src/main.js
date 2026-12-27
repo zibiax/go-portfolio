@@ -103,11 +103,14 @@ function reading(label, value, meterNode) {
     return item;
 }
 
+const STATE_TITLES = { up: 'up', down: 'not answering', unknown: '' };
+
 function renderMachines(machines = {}) {
     for (const name of labNames) {
         const m = machines[name.dataset.probe];
-        name.dataset.state = m ? (m.up ? 'up' : 'down') : 'unknown';
-        name.title = m ? (m.up ? 'up' : 'not answering') : '';
+        const state = !m ? 'unknown' : m.up ? 'up' : 'down';
+        name.dataset.state = state;
+        name.title = STATE_TITLES[state];
     }
 
     for (const dl of labReadings) {

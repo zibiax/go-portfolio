@@ -61,7 +61,7 @@
                 </div>
                 <ul class="tree">
                     {{range .Homelab}}
-                    <li class="tree-row{{if .Readings}} tree-row--readings{{else if .Node}} tree-row--node{{if not .Guides}} tree-row--root{{end}}{{else}} tree-row--app{{end}}">
+                    <li class="tree-row{{if and .Node (not .Guides)}} tree-row--root{{end}}">
                         {{range .Guides}}<span class="guide guide--{{.}}" aria-hidden="true"></span>{{end}}
                         {{if .Readings}}
                         <dl class="lab-readings" data-instance="{{.Node.Instance}}"></dl>

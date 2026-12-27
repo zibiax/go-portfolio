@@ -11,13 +11,24 @@ type LabNode struct {
 	Kind    string // what it is, shown next to the name
 	Summary string
 	// Instance is the Prometheus "instance" label of the node's exporter,
-	// for its live readings. Empty when it has none.
+	// for its live readings and up/down state. Empty when it has none.
 	Instance string
-	// Probe is the instance whose "up" decides this node's state. A host
-	// without its own exporter is up when a VM on it answers.
-	Probe    string
 	Apps     []LabApp
 	Children []LabNode
+}
+
+// Probe is the instance whose "up" decides the node's state: its own, or,
+// for a host without an exporter, that of the first VM on it that has one.
+func (n LabNode) Probe() string {
+	if n.Instance != "" {
+		return n.Instance
+	}
+	for _, c := range n.Children {
+		if p := c.Probe(); p != "" {
+			return p
+		}
+	}
+	return ""
 }
 
 type LabApp struct {
@@ -30,14 +41,12 @@ var homelab = []LabNode{
 		Name:    "pve1",
 		Kind:    "Proxmox VE 9.3",
 		Summary: "An old laptop (Core i7-6500U, 16 GB) running VMs.",
-		Probe:   "k3s1",
 		Children: []LabNode{
 			{
 				Name:     "k3s1",
 				Kind:     "Kubernetes VM",
 				Summary:  "A single-node k3s cluster. Everything on it is deployed from a Git repository with Flux.",
 				Instance: "k3s1",
-				Probe:    "k3s1",
 				Apps: []LabApp{
 					{"forgejo", "Git hosting, at git.evenbom.se"},
 					{"uptime-kuma", "Uptime checks for everything on this page"},
@@ -52,10 +61,9 @@ var homelab = []LabNode{
 		Kind:     "Raspberry Pi 5",
 		Summary:  "4 GB, Docker Compose. Watchtower deploys new images from Docker Hub.",
 		Instance: "martin-rpi",
-		Probe:    "martin-rpi",
 		Apps: []LabApp{
 			{"evenbom.se, hinna, archreg, ai-prices", "The services above, except Forgejo"},
-				{"cloudflared", "The Cloudflare tunnel every *.evenbom.se address comes in through"},
+			{"cloudflared", "The Cloudflare tunnel every *.evenbom.se address comes in through"},
 			{"pi-hole", "DNS and DHCP for the home network"},
 			{"prometheus, grafana", "Metrics from both machines, including the numbers here"},
 		},
@@ -72,46 +80,48 @@ type LabRow struct {
 	Readings bool     // the live readings line under a machine
 }
 
-// homelabRows flattens the tree into rows, top to bottom.
-func homelabRows() []LabRow {
+// homelabRows is the tree as drawn; it never changes while the server runs.
+var homelabRows = flattenHomelab(homelab)
+
+// flattenHomelab turns the tree into rows, top to bottom.
+func flattenHomelab(roots []LabNode) []LabRow {
 	var rows []LabRow
 	var walk func(nodes []LabNode, prefix []string, root bool)
 	walk = func(nodes []LabNode, prefix []string, root bool) {
 		for i := range nodes {
 			n := &nodes[i]
-			last := i == len(nodes)-1
-
-			guides := prefix
-			cont := prefix
+			guides, cont := prefix, prefix
 			if !root {
-				guides = with(prefix, map[bool]string{true: "elbow", false: "tee"}[last])
-				cont = with(prefix, map[bool]string{true: "blank", false: "pipe"}[last])
+				guides, cont = branch(prefix, i == len(nodes)-1)
 			}
 			rows = append(rows, LabRow{Guides: guides, Node: n})
 
-			below := len(n.Apps)+len(n.Children) > 0
 			if n.Instance != "" {
-				g := cont
-				if below {
-					g = with(cont, "pipe")
-				} else {
-					g = with(cont, "blank")
+				next := "blank"
+				if len(n.Apps)+len(n.Children) > 0 {
+					next = "pipe"
 				}
-				rows = append(rows, LabRow{Guides: g, Node: n, Readings: true})
+				rows = append(rows, LabRow{Guides: with(cont, next), Node: n, Readings: true})
 			}
 
 			for j := range n.Apps {
-				lastApp := j == len(n.Apps)-1 && len(n.Children) == 0
-				rows = append(rows, LabRow{
-					Guides: with(cont, map[bool]string{true: "elbow", false: "tee"}[lastApp]),
-					App:    &n.Apps[j],
-				})
+				g, _ := branch(cont, j == len(n.Apps)-1 && len(n.Children) == 0)
+				rows = append(rows, LabRow{Guides: g, App: &n.Apps[j]})
 			}
 			walk(n.Children, cont, false)
 		}
 	}
-	walk(homelab, nil, true)
+	walk(roots, nil, true)
 	return rows
+}
+
+// branch returns the guides for an entry under prefix (├── or, for the last
+// one, └──) and the prefix for what hangs below it (│ or blank).
+func branch(prefix []string, last bool) (guides, cont []string) {
+	if last {
+		return with(prefix, "elbow"), with(prefix, "blank")
+	}
+	return with(prefix, "tee"), with(prefix, "pipe")
 }
 
 func with(prefix []string, s string) []string {

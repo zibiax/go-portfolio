@@ -1,4 +1,4 @@
-/* Front page only: services, Pi readings and projects. Loads after site.css. */
+/* Front page only: services, homelab and projects. Loads after site.css. */
 
 /* ------------------------------------------------------------------
    Services: every "evenbom.se" lines up in one column, subdomains
@@ -71,17 +71,18 @@
     vertical-align: -0.02em;
 }
 
-.host-status[data-state="up"] .pad {
+/* Up/down pads, for services and for homelab machines. */
+[data-state="up"] > .pad {
     background: var(--green);
+}
+
+[data-state="down"] > .pad {
+    background: var(--red);
 }
 
 .host-status[data-state="up"] .state-word {
     color: var(--green);
     font-weight: 700;
-}
-
-.host-status[data-state="down"] .pad {
-    background: var(--red);
 }
 
 .host-status[data-state="down"] .state-word {
@@ -191,14 +192,6 @@
 .lab-name {
     font-weight: 800;
     font-size: 1.15rem;
-}
-
-.lab-name[data-state="up"] .pad {
-    background: var(--green);
-}
-
-.lab-name[data-state="down"] .pad {
-    background: var(--red);
 }
 
 .lab-kind {
