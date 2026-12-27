@@ -63,6 +63,12 @@ var services = []Service{
 		Container: "ai-prices",
 	},
 	{
+		Subdomain: "git",
+		Name:      "Forgejo",
+		Summary:   "My own Git hosting, running on the Kubernetes cluster at home.",
+		Stack:     "Forgejo on k3s, deployed from Git with Flux",
+	},
+	{
 		Subdomain: "",
 		Name:      "This site",
 		Summary:   "My projects, a blog, and the live status on this page.",
@@ -82,19 +88,24 @@ type ServiceStatus struct {
 	StartedAt *time.Time `json:"startedAt,omitempty"`
 }
 
-// MachineStatus describes the Raspberry Pi, read from Prometheus
-// (node-exporter + cAdvisor). Fields are omitted when unavailable.
+// MachineStatus describes one machine of the homelab, read from Prometheus
+// (node-exporter, cAdvisor, kube-state-metrics). Fields are omitted when
+// unavailable.
 type MachineStatus struct {
+	Up            bool     `json:"up"`
 	UptimeSeconds *float64 `json:"uptimeSeconds,omitempty"`
-	Containers    *int     `json:"containers,omitempty"`
-	TempC         *float64 `json:"tempC,omitempty"`
 	CPUPercent    *float64 `json:"cpuPercent,omitempty"`
+	MemPercent    *float64 `json:"memPercent,omitempty"`
+	TempC         *float64 `json:"tempC,omitempty"`
+	Containers    *int     `json:"containers,omitempty"`
+	Pods          *int     `json:"pods,omitempty"`
 }
 
 type StatusReport struct {
 	CheckedAt time.Time       `json:"checkedAt"`
 	Services  []ServiceStatus `json:"services"`
-	Machine   *MachineStatus  `json:"machine,omitempty"`
+	// Machines is keyed by Prometheus instance (LabNode.Instance / Probe).
+	Machines map[string]*MachineStatus `json:"machines,omitempty"`
 }
 
 // The status is rebuilt at most once per statusTTL however many visitors ask,
@@ -144,12 +155,12 @@ func buildStatus(parent context.Context) StatusReport {
 	}
 
 	var started map[string]time.Time
-	var machine *MachineStatus
+	var machines map[string]*MachineStatus
 	if prom := os.Getenv("PROMETHEUS_URL"); prom != "" {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			started, machine = queryPrometheus(ctx, prom)
+			started, machines = queryPrometheus(ctx, prom)
 		}()
 	}
 	wg.Wait()
@@ -159,7 +170,7 @@ func buildStatus(parent context.Context) StatusReport {
 			report.Services[i].StartedAt = &t
 		}
 	}
-	report.Machine = machine
+	report.Machines = machines
 	return report
 }
 
@@ -187,9 +198,9 @@ func checkService(ctx context.Context, s Service) ServiceStatus {
 	return status
 }
 
-// queryPrometheus reads container start times and a few host readings. Any
-// query that fails is simply left out of the result.
-func queryPrometheus(ctx context.Context, base string) (map[string]time.Time, *MachineStatus) {
+// queryPrometheus reads container start times and per-machine readings.
+// Any query that fails is simply left out of the result.
+func queryPrometheus(ctx context.Context, base string) (map[string]time.Time, map[string]*MachineStatus) {
 	names := make([]string, 0, len(services))
 	for _, s := range services {
 		if s.Container != "" {
@@ -199,7 +210,7 @@ func queryPrometheus(ctx context.Context, base string) (map[string]time.Time, *M
 
 	started := map[string]time.Time{}
 	if len(names) > 0 {
-		q := fmt.Sprintf(`container_start_time_seconds{name=~%q}`, strings.Join(names, "|"))
+		q := fmt.Sprintf(`container_start_time_seconds{job="cadvisor",name=~%q}`, strings.Join(names, "|"))
 		for _, v := range promQuery(ctx, base, q) {
 			if v.value > 0 {
 				started[v.labels["name"]] = time.Unix(int64(v.value), 0).UTC()
@@ -207,24 +218,38 @@ func queryPrometheus(ctx context.Context, base string) (map[string]time.Time, *M
 		}
 	}
 
-	m := &MachineStatus{}
-	if v := promScalar(ctx, base, `time() - node_boot_time_seconds`); v != nil {
-		m.UptimeSeconds = v
+	machines := map[string]*MachineStatus{}
+	get := func(instance string) *MachineStatus {
+		if machines[instance] == nil {
+			machines[instance] = &MachineStatus{}
+		}
+		return machines[instance]
 	}
-	if v := promScalar(ctx, base, `count(container_last_seen{name!=""})`); v != nil {
-		n := int(*v)
-		m.Containers = &n
+	each := func(query string, set func(m *MachineStatus, v float64)) {
+		for _, v := range promQuery(ctx, base, query) {
+			if instance := v.labels["instance"]; instance != "" {
+				set(get(instance), v.value)
+			}
+		}
 	}
-	if v := promScalar(ctx, base, `max(node_thermal_zone_temp{type="cpu-thermal"})`); v != nil {
-		m.TempC = v
+
+	each(`up{job=~"node|k3s-node"}`, func(m *MachineStatus, v float64) { m.Up = v == 1 })
+	each(`time() - node_boot_time_seconds`, func(m *MachineStatus, v float64) { m.UptimeSeconds = &v })
+	each(`100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))`,
+		func(m *MachineStatus, v float64) { m.CPUPercent = &v })
+	each(`100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)`,
+		func(m *MachineStatus, v float64) { m.MemPercent = &v })
+	each(`max by (instance) (node_thermal_zone_temp{type="cpu-thermal"})`,
+		func(m *MachineStatus, v float64) { m.TempC = &v })
+	each(`count by (instance) (container_last_seen{job="cadvisor",name!=""})`,
+		func(m *MachineStatus, v float64) { n := int(v); m.Containers = &n })
+	each(`sum by (instance) (kube_pod_status_phase{phase="Running"})`,
+		func(m *MachineStatus, v float64) { n := int(v); m.Pods = &n })
+
+	if len(machines) == 0 {
+		machines = nil
 	}
-	if v := promScalar(ctx, base, `100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])))`); v != nil {
-		m.CPUPercent = v
-	}
-	if m.UptimeSeconds == nil && m.Containers == nil && m.TempC == nil && m.CPUPercent == nil {
-		m = nil
-	}
-	return started, m
+	return started, machines
 }
 
 type promSample struct {
@@ -269,13 +294,4 @@ func promQuery(ctx context.Context, base, query string) []promSample {
 		out = append(out, promSample{labels: r.Metric, value: f})
 	}
 	return out
-}
-
-func promScalar(ctx context.Context, base, query string) *float64 {
-	res := promQuery(ctx, base, query)
-	if len(res) == 0 {
-		return nil
-	}
-	v := res[0].value
-	return &v
 }

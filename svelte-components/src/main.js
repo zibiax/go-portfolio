@@ -7,8 +7,8 @@ import RepoRow from './RepoRow.svelte';
 
 const hostRows = [...document.querySelectorAll('.host[data-host]')];
 const checkedAt = document.getElementById('checked-at');
-const machine = document.getElementById('machine');
-const readings = document.getElementById('readings');
+const labNames = [...document.querySelectorAll('.lab-name[data-probe]')];
+const labReadings = [...document.querySelectorAll('.lab-readings[data-instance]')];
 
 // Repository name -> host it's deployed on, for the "live" chips in projects.
 const liveHosts = Object.fromEntries(
@@ -81,7 +81,7 @@ function renderHost(row, status, index) {
 
 // A text meter like htop's: [|||||     ]
 function meter(fraction, warmAt, hotAt) {
-    const width = 16;
+    const width = 10;
     const f = Math.min(Math.max(fraction, 0), 1);
     // At least one bar for any non-zero reading, so "idle" still reads as a meter.
     const filled = f > 0 ? Math.max(1, Math.round(f * width)) : 0;
@@ -103,23 +103,33 @@ function reading(label, value, meterNode) {
     return item;
 }
 
-function renderMachine(m) {
-    if (!m) {
-        machine.hidden = true;
-        return;
+function renderMachines(machines = {}) {
+    for (const name of labNames) {
+        const m = machines[name.dataset.probe];
+        name.dataset.state = m ? (m.up ? 'up' : 'down') : 'unknown';
+        name.title = m ? (m.up ? 'up' : 'not answering') : '';
     }
-    const items = [];
-    if (m.uptimeSeconds != null) items.push(reading('uptime', duration(m.uptimeSeconds)));
-    if (m.containers != null) items.push(reading('containers', String(m.containers)));
-    if (m.cpuPercent != null) {
-        items.push(reading('cpu', `${m.cpuPercent.toFixed(1)}%`, meter(m.cpuPercent / 100, 0.6, 0.85)));
+
+    for (const dl of labReadings) {
+        const m = machines[dl.dataset.instance];
+        const items = [];
+        if (m && m.up) {
+            if (m.uptimeSeconds != null) items.push(reading('up', duration(m.uptimeSeconds)));
+            if (m.cpuPercent != null) {
+                items.push(reading('cpu', `${m.cpuPercent.toFixed(1)}%`, meter(m.cpuPercent / 100, 0.6, 0.85)));
+            }
+            if (m.memPercent != null) {
+                items.push(reading('mem', `${Math.round(m.memPercent)}%`, meter(m.memPercent / 100, 0.75, 0.9)));
+            }
+            if (m.tempC != null) {
+                // The Pi 5 starts throttling at 85 °C.
+                items.push(reading('temp', `${Math.round(m.tempC)} °C`, meter(m.tempC / 85, 0.75, 0.9)));
+            }
+            if (m.containers != null) items.push(reading('containers', String(m.containers)));
+            if (m.pods != null) items.push(reading('pods', String(m.pods)));
+        }
+        dl.replaceChildren(...items);
     }
-    if (m.tempC != null) {
-        // The Pi 5 starts throttling at 85 °C.
-        items.push(reading('temperature', `${Math.round(m.tempC)} °C`, meter(m.tempC / 85, 0.75, 0.9)));
-    }
-    readings.replaceChildren(...items);
-    machine.hidden = items.length === 0;
 }
 
 async function refreshStatus() {
@@ -130,7 +140,7 @@ async function refreshStatus() {
 
         const byHost = Object.fromEntries((report.services || []).map((s) => [s.host, s]));
         hostRows.forEach((row, i) => renderHost(row, byHost[row.dataset.host], i));
-        renderMachine(report.machine);
+        renderMachines(report.machines);
 
         if (checkedAt && report.checkedAt) {
             const t = new Date(report.checkedAt);
@@ -139,6 +149,7 @@ async function refreshStatus() {
     } catch (error) {
         console.error('Error loading status:', error);
         hostRows.forEach((row, i) => renderHost(row, null, i));
+        renderMachines();
     } finally {
         firstCheck = false;
         clearInterval(spinnerTimer);

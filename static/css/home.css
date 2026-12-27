@@ -125,20 +125,121 @@
 }
 
 /* ------------------------------------------------------------------
-   Machine readings
+   Homelab: the machines as a tree, like `tree`. The guides are drawn
+   with borders rather than box-drawing characters, so the lines stay
+   joined when a summary wraps onto a second line.
    ------------------------------------------------------------------ */
 
-.readings {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
-    gap: 0.4rem 4ch;
-    padding-top: 0.25rem;
+.tree {
+    list-style: none;
+    padding: 0.25rem 0 0;
+}
+
+.tree-row {
+    display: flex;
+    align-items: stretch;
+    line-height: 1.6;
+}
+
+.tree-row--root:not(:first-child) {
+    margin-top: 1.5rem;
+}
+
+.guide {
+    flex: 0 0 4ch;
+    position: relative;
+}
+
+/* Vertical line: full height for │ and ├──, top half for └──. */
+.guide--pipe::before,
+.guide--tee::before,
+.guide--elbow::before {
+    content: "";
+    position: absolute;
+    left: 1ch;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--line);
+}
+
+.guide--elbow::before {
+    bottom: auto;
+    height: 0.8em;
+}
+
+/* Horizontal line, at the middle of the row's first line. */
+.guide--tee::after,
+.guide--elbow::after {
+    content: "";
+    position: absolute;
+    left: 1ch;
+    right: 0.6ch;
+    top: 0.8em;
+    border-top: 1px solid var(--line);
+}
+
+.tree-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 2ch;
+    padding: 0.1rem 0;
+}
+
+.lab-name {
+    font-weight: 800;
+    font-size: 1.15rem;
+}
+
+.lab-name[data-state="up"] .pad {
+    background: var(--green);
+}
+
+.lab-name[data-state="down"] .pad {
+    background: var(--red);
+}
+
+.lab-kind {
+    color: var(--green);
+    font-weight: 700;
+}
+
+.lab-summary {
+    flex-basis: 100%;
+    color: var(--dim);
+    max-width: 64ch;
+}
+
+.app-name {
+    font-weight: 700;
+    min-width: 22ch;
+}
+
+.app-summary {
+    color: var(--dim);
+    flex: 1 1 30ch;
+}
+
+.lab-readings {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 3ch;
+    padding: 0.2rem 0 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.lab-readings:empty {
+    display: none;
 }
 
 .reading {
-    display: grid;
-    grid-template-columns: 13ch 1fr;
-    font-variant-numeric: tabular-nums;
+    display: flex;
+    gap: 1ch;
+    white-space: nowrap;
 }
 
 .reading dt {
@@ -147,7 +248,6 @@
 
 .reading dd {
     font-weight: 700;
-    white-space: nowrap;
 }
 
 .meter {
@@ -230,8 +330,11 @@
         display: none;
     }
 
-    /* Narrow screens: the value drops under the meter instead of overflowing. */
-    .reading dd {
-        white-space: normal;
+    .guide {
+        flex-basis: 3ch;
+    }
+
+    .app-name {
+        min-width: 0;
     }
 }
